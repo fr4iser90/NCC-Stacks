@@ -15,11 +15,21 @@ services:
     ports:
       - "2222:2222"  # SSH Honeypot port
       - "127.0.0.1:2112:2112"  # Prometheus metrics (nur lokal)
+    # The image ships a broken HEALTHCHECK (/endlessh -healthcheck — the
+    # binary has no such flag), so every probe fails: disable it here.
+    healthcheck:
+      disable: true
 
   prometheus:
     image: prom/prometheus:latest
     container_name: prometheus-SSH
     restart: always
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1:9090/-/healthy"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
@@ -50,12 +60,18 @@ services:
       # - "traefik.http.routers.prometheus.tls=true"
       # - "traefik.http.routers.prometheus.tls.certresolver=http_resolver"
       # - "traefik.http.services.prometheus.loadbalancer.server.port=9090"
-      # - "traefik.http.routers.prometheus.middlewares=default@file,traefikAuth@file,admin-whitelist@file,rate-limit@docker"
+      # - "traefik.http.routers.prometheus.middlewares=default@file,traefikAuth@file,admin-whitelist@file,rate-limit@file"
 
   grafana:
     image: grafana/grafana:latest
     container_name: grafana-SSH
     restart: always
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     networks:
       proxy:
     dns:
@@ -78,7 +94,7 @@ services:
       # - "traefik.http.routers.grafana.tls=true"
       # - "traefik.http.routers.grafana.tls.certresolver=http_resolver"
       # - "traefik.http.services.grafana.loadbalancer.server.port=3000"
-      # - "traefik.http.routers.grafana.middlewares=default@file,traefikAuth@file,admin-whitelist@file,rate-limit@docker"
+      # - "traefik.http.routers.grafana.middlewares=default@file,traefikAuth@file,admin-whitelist@file,rate-limit@file"
       # - "traefik.http.services.grafana.loadbalancer.sticky.cookie.httpOnly=true"
       # - "traefik.http.services.grafana.loadbalancer.sticky.cookie.secure=true"
 
