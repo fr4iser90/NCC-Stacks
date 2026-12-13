@@ -28,6 +28,12 @@ services:
       - "traefik.http.routers.owncast.tls.certresolver=http_resolver"
       - "traefik.http.services.owncast.loadbalancer.server.port=8080"
       - "traefik.http.routers.owncast.middlewares=default@file"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/status"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     deploy:
       mode: replicated
       replicas: 1
